@@ -1,0 +1,132 @@
+<!--manifest
+name = Matrix Rain
+author =  Wallpaper.html Team
+thumbnail = thumbnail.png
+description = Matrix Rain!
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Matrix Rain</title>
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+}
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+</style>
+</head>
+<body>
+<canvas id="matrix_canvas"></canvas>
+<script>
+const canvas = document.getElementById("matrix_canvas");
+const context = canvas.getContext("2d");
+
+const character_set = "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン";
+const font_size = 18;
+const target_frames_per_second = 30;
+const trail_fade = 0.07;
+const head_color = "#e8ffe8";
+const trail_color = "#00ff55";
+const glow_color = "#00ff55";
+const minimum_speed = 0.35;
+const maximum_speed = 1.1;
+const reset_chance = 0.975;
+
+const frame_interval = 1000 / target_frames_per_second;
+let column_count = 0;
+let column_rows = [];
+let column_speeds = [];
+let column_last_characters = [];
+let last_frame_time = 0;
+
+function random_character() {
+    return character_set.charAt(Math.floor(Math.random() * character_set.length));
+}
+
+function random_speed() {
+    return minimum_speed + Math.random() * (maximum_speed - minimum_speed);
+}
+
+function resize_canvas() {
+    const device_pixel_ratio = window.devicePixelRatio || 1;
+    canvas.width = Math.floor(window.innerWidth * device_pixel_ratio);
+    canvas.height = Math.floor(window.innerHeight * device_pixel_ratio);
+    context.setTransform(device_pixel_ratio, 0, 0, device_pixel_ratio, 0, 0);
+    context.fillStyle = "#000";
+    context.fillRect(0, 0, window.innerWidth, window.innerHeight);
+    context.font = font_size + "px 'MS Gothic', monospace";
+    context.textBaseline = "top";
+
+    column_count = Math.ceil(window.innerWidth / font_size);
+    column_rows = Array.from({ length: column_count }, () => Math.random() * -40);
+    column_speeds = Array.from({ length: column_count }, random_speed);
+    column_last_characters = new Array(column_count).fill(null);
+}
+
+function draw_frame() {
+    context.shadowBlur = 0;
+    context.fillStyle = "rgba(0, 0, 0, " + trail_fade + ")";
+    context.fillRect(0, 0, window.innerWidth, window.innerHeight);
+
+    for (let column_index = 0; column_index < column_count; column_index++) {
+        const previous_row = Math.floor(column_rows[column_index]);
+        column_rows[column_index] += column_speeds[column_index];
+        const current_row = Math.floor(column_rows[column_index]);
+
+        if (current_row === previous_row) {
+            continue;
+        }
+
+        const x_position = column_index * font_size;
+
+        if (previous_row >= 0 && column_last_characters[column_index] !== null) {
+            const previous_y_position = previous_row * font_size;
+            context.shadowBlur = 0;
+            context.fillStyle = "#000";
+            context.fillRect(x_position, previous_y_position, font_size, font_size);
+            context.fillStyle = trail_color;
+            context.fillText(column_last_characters[column_index], x_position, previous_y_position);
+        }
+
+        if (current_row >= 0) {
+            const new_character = random_character();
+            column_last_characters[column_index] = new_character;
+            context.shadowColor = glow_color;
+            context.shadowBlur = 12;
+            context.fillStyle = head_color;
+            context.fillText(new_character, x_position, current_row * font_size);
+        }
+
+        if (current_row * font_size > window.innerHeight && Math.random() > reset_chance) {
+            column_rows[column_index] = 0;
+            column_speeds[column_index] = random_speed();
+            column_last_characters[column_index] = null;
+        }
+    }
+}
+
+function animate(timestamp) {
+    requestAnimationFrame(animate);
+    if (timestamp - last_frame_time < frame_interval) {
+        return;
+    }
+    last_frame_time = timestamp;
+    draw_frame();
+}
+
+window.addEventListener("resize", resize_canvas);
+resize_canvas();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
